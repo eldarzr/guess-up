@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+  <meta name="theme-color" content="#111827" />
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png" type="image/png">
+  <title>QuickCharades</title>
+  <style>
+    :root{
+      --bg:#0f172a;        /* slate-900 */
+      --card:#111827;      /* gray-900 */
+      --muted:#9ca3af;     /* gray-400 */
+      --text:#f9fafb;      /* gray-50 */
+      --accent:#22c55e;    /* green-500 */
+      --danger:#ef4444;    /* red-500 */
+      --brand:#6366f1;     /* indigo-500 */
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica Neue, Arial, "Apple Color Emoji","Segoe UI Emoji";
+      background: linear-gradient(180deg,#0b1220,#0f172a 35%,#0b1220);
+      color:var(--text);
+      display:flex; align-items:center; justify-content:center;
+    }
+    .app{width:min(920px,100%); padding:16px}
+    .card{
+      background:rgba(17,24,39,.85); border:1px solid rgba(255,255,255,.06);
+      border-radius:18px; padding:20px; backdrop-filter: blur(8px);
+      box-shadow: 0 10px 30px rgba(0,0,0,.35);
+    }
+    h1{margin:0 0 8px; font-size:clamp(20px,4vw,32px); letter-spacing:.3px}
+    .muted{color:var(--muted); font-size:14px}
+    .row{display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin:12px 0}
+    label{display:block; font-weight:600; margin-bottom:6px}
+    input[type="text"], select, textarea{
+      width:100%; background:#0b1020; color:var(--text); border:1px solid rgba(255,255,255,.08);
+      border-radius:12px; padding:12px; outline: none;
+    }
+    .seg{
+      display:flex; background:#0b1020; border:1px solid rgba(255,255,255,.08);
+      border-radius:12px; padding:4px; gap:4px;
+    }
+    .seg button{
+      flex:1; background:transparent; border:none; color:var(--muted); padding:10px 12px; border-radius:10px; font-weight:600;
+      cursor:pointer;
+    }
+    .seg button.active{background:#121a35; color:#fff; outline:1px solid rgba(255,255,255,.1)}
+    .btn{
+      border:none; border-radius:12px; padding:12px 16px; font-weight:700; cursor:pointer;
+    }
+    .btn-primary{background:var(--brand); color:#fff}
+    .btn-correct{background:var(--accent); color:#0b1020}
+    .btn-skip{background:var(--danger); color:#fff}
+    .btn-big{font-size:clamp(18px,3.5vw,28px); padding:16px 18px; border-radius:16px; font-weight:900}
+    .round-actions{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:12px}
+    .close-round{margin-left:auto; border:1px solid rgba(255,255,255,.1); background:transparent; color:#fff; border-radius:12px; padding:10px 12px; cursor:pointer}
+    .close-round:hover{background:#1a2547}
+    .btn-ghost{background:transparent; border:1px solid rgba(255,255,255,.1); color:#fff}
+    .grid-3{display:grid; grid-template-columns: repeat(3,1fr); gap:8px}
+    .pill{padding:10px 12px; background:#0b1020; border:1px solid rgba(255,255,255,.08); border-radius:999px; text-align:center; cursor:pointer}
+    .pill.active{background:#121a35; outline:1px solid rgba(255,255,255,.1)}
+    .section-title{margin-top:10px; font-size:14px; letter-spacing:.35px; color:var(--muted)}
+    .footer{display:flex; gap:8px; margin-top:12px; flex-wrap:wrap}
+    .hidden{display:none !important}
+    .tapzones.hidden{display:none !important}
+    .center{display:flex; align-items:center; justify-content:center}
+    .big-word{
+      font-size: clamp(28px, 6vw, 56px);
+      text-align:center; font-weight:800; line-height:1.1;
+      padding: 12px 6px;
+    }
+    .timer{font-weight:800; font-size:clamp(22px, 5vw, 42px)}
+    .score{font-weight:800; font-size:clamp(16px, 4vw, 28px)}
+    .teams{display:flex; gap:12px; flex-wrap:wrap}
+    .team{flex:1; min-width:160px; background:#0b1020; border:1px solid rgba(255,255,255,.08); border-radius:14px; padding:10px}
+    .team h3{margin:0 0 6px}
+    .legend{color:var(--muted); font-size:13px; text-align:center; margin-top:6px}
+    .tapzones{position:fixed; inset:0; display:grid; grid-template-columns:1fr 1fr; gap:0}
+    .tapzones > div{cursor:pointer}
+    .tapzones .left{background:transparent}
+    .tapzones .right{background:transparent}
+    .toast{
+      position:fixed; left:50%; bottom:22px; transform:translateX(-50%);
+      background:#0b1020; color:#fff; padding:10px 14px; border-radius:999px;
+      border:1px solid rgba(255,255,255,.1); opacity:.95
+    }
+    .confetti{position:fixed; inset:0; pointer-events:none}
+    .rtl{direction: rtl}
+    @media (max-width:720px){ .row{grid-template-columns:1fr} }
+  </style>
+</head>
+<body>
+  <canvas id="confetti" class="confetti"></canvas>
+  <div class="app">
+    <div class="card" id="setup">
+      <h1>QuickCharades</h1>
+      <div class="muted" id="subtitle">Party charades that runs anywhere · PWA · offline</div>
+
+      <div class="row">
+        <div>
+          <label>Game style</label>
+          <div class="seg" id="styleSeg">
+            <button data-style="heads" class="active">Heads Up</button>
+            <button data-style="classic">Classic</button>
+          </div>
+        </div>
+        <div>
+          <label>Round length</label>
+          <div class="seg" id="roundSeg">
+            <button data-sec="60" class="active">60s</button>
+            <button data-sec="90">90s</button>
+            <button data-sec="120">120s</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label>Skip penalty</label>
+          <div class="seg" id="penaltySeg">
+            <button data-penalty="0" class="active">0</button>
+            <button data-penalty="-1">-1</button>
+          </div>
+        </div>
+        <div>
+          <label>Language</label>
+          <div class="seg" id="langSeg">
+            <button data-lang="en" class="active">English</button>
+            <button data-lang="he">עברית</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label>Category</label>
+          <select id="categorySelect"></select>
+        </div>
+        <div>
+          <label>Teams</label>
+          <div class="seg" id="teamsSeg">
+            <button data-teams="off" class="active">Off</button>
+            <button data-teams="on">2 Teams</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="row hidden" id="teamNamesRow">
+        <div>
+          <label>Team A name</label>
+          <input id="teamA" type="text" value="Team A" />
+        </div>
+        <div>
+          <label>Team B name</label>
+          <input id="teamB" type="text" value="Team B" />
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label>Controls</label>
+          <div class="seg" id="controlSeg">
+            <button data-control="tilt" class="active">Tilt (mobile)</button>
+            <button data-control="tap">Tap screen</button>
+          </div>
+          <div class="muted" style="margin-top:6px">No keyboard or on-screen buttons during play. Desktop: click left=skip, right=correct.</div>
+        </div>
+        <div>
+          <label>FX</label>
+          <div class="seg" id="fxSeg">
+            <button data-fx="on" class="active">Sound + Confetti</button>
+            <button data-fx="off">FX Off</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-title">Custom Lists</div>
+      <div class="row">
+        <div>
+          <label>Add custom list (local only)</label>
+          <textarea id="customText" rows="4" placeholder="One term per line"></textarea>
+        </div>
+        <div>
+          <label>List name & language</label>
+          <input id="customName" type="text" placeholder="e.g., My Family Words" />
+          <div class="seg" id="customLangSeg" style="margin-top:8px">
+            <button data-lang="en" class="active">English</button>
+            <button data-lang="he">עברית</button>
+          </div>
+          <div class="footer">
+            <button id="saveCustom" class="btn btn-ghost">Save list</button>
+            <button id="clearCustom" class="btn btn-ghost">Clear all custom lists</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label>Import from file (.txt / .csv)</label>
+          <input id="fileImport" type="file" accept=".txt,.csv" />
+          <div class="muted" style="margin-top:6px">One term per line or comma-separated</div>
+          <div class="footer">
+            <button id="importBtn" class="btn btn-ghost">Import file</button>
+            <button id="exportBtn" class="btn btn-ghost">Export all</button>
+          </div>
+        </div>
+        <div>
+          <label>Append to existing list</label>
+          <select id="appendSelect"></select>
+          <div class="footer">
+            <button id="appendBtn" class="btn btn-ghost">Append</button>
+            <button id="deleteOne" class="btn btn-ghost">Delete selected list</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer">
+        <button id="startBtn" class="btn btn-primary">Start Round</button>
+        <button id="installBtn" class="btn btn-ghost hidden">Install App</button>
+      </div>
+    </div>
+
+    <div class="card hidden" id="play">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap">
+        <div class="timer" id="timer">60</div>
+        <div class="score" id="score">Score: 0</div>
+      </div>
+      <button id="btnCloseRound" class="close-round" title="Close">✕</button>
+      <div id="bigWord" class="big-word">Ready?</div>
+      <div class="legend" id="legend">Tilt down = Correct · Tilt up = Skip</div>
+      <div class="round-actions" id="roundActions">
+        <button id="btnSkip" class="btn btn-skip btn-big">Skip</button>
+        <button id="btnCorrect" class="btn btn-correct btn-big">Correct</button>
+      </div>
+      <div class="teams hidden" id="teamsBar">
+        <div class="team">
+          <h3 id="tAName">Team A</h3>
+          <div>Score: <b id="tAScore">0</b></div>
+        </div>
+        <div class="team">
+          <h3 id="tBName">Team B</h3>
+          <div>Score: <b id="tBScore">0</b></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tapzones hidden" id="tapZones">
+      <div class="left" id="tapSkip"></div>
+      <div class="right" id="tapCorrect"></div>
+    </div>
+
+    <div class="toast hidden" id="toast"></div>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
